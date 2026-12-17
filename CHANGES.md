@@ -2,6 +2,8 @@
 
 ## 1.0.0b13 (unreleased)
 
+- The README and the package description carry the product name Cloudbrine Database Convert.
+  The package name stays `zodb-convert`.
 - Declare and test Python 3.15 support: trove classifier and CI test matrix.
   The test suite passes on 3.15.0 without code changes.
 - Lower ruff's C901 max-complexity threshold from 15 to 13 as part of the
