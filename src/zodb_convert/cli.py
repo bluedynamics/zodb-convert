@@ -231,6 +231,9 @@ def main(argv=None):
     """Main entry point for zodb-convert."""
     args = parse_args(argv if argv is not None else sys.argv[1:])
     _setup_logging(args.verbose)
+    # The dry-run report is the requested output, not optional verbose logging.
+    if args.dry_run and not args.upload_blobs:
+        log.setLevel(min(log.level, logging.INFO))
 
     if args.upload_blobs:  # pragma: no cover
         from zodb_convert.manifest import upload_from_manifest
