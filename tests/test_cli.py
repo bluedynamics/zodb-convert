@@ -1,10 +1,13 @@
 """Tests for CLI entry point."""
 
+from pathlib import Path
 from zodb_convert.cli import main
 from zodb_convert.cli import parse_args
 
 import os
 import pytest
+import subprocess
+import sys
 
 
 class TestParseArgs:
@@ -195,6 +198,36 @@ class TestMainEndToEnd:
 
         result = main([config_path, "--dry-run"])
         assert result == 0
+
+    @pytest.mark.parametrize("verbosity", [[], ["-v"], ["-vv"]])
+    def test_dry_run_cli_reports_preview(self, temp_dir, verbosity):
+        """The advertised preview is visible even without verbosity flags."""
+        import ZODB.FileStorage
+
+        src = Path(temp_dir) / "source.fs"
+        dst = Path(temp_dir) / "dest.fs"
+        _create_source(str(src), {"sample": "fixture"})
+        ZODB.FileStorage.FileStorage(str(dst)).close()
+        config = _write_config(temp_dir, str(src), str(dst))
+        before = (src.read_bytes(), dst.read_bytes())
+        command = Path(sys.executable).parent / (
+            "zodb-convert.exe" if os.name == "nt" else "zodb-convert"
+        )
+        done = subprocess.run(
+            [str(command), config, "--dry-run", *verbosity],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+        assert "Dry run complete: 2 transactions would be copied" in done.stderr
+        assert (src.read_bytes(), dst.read_bytes()) == before
+        # The ordinary command remains quiet without -v and copies the data.
+        copied = subprocess.run(
+            [str(command), config], capture_output=True, text=True, check=True
+        )
+        assert "Conversion complete" not in copied.stderr
+        assert dst.read_bytes() != before[1]
 
     def test_incremental_copy(self, temp_dir):
         """Incremental copy should only copy new transactions."""
